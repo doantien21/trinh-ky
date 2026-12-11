@@ -106,7 +106,7 @@ textarea.body{min-height:220px;font-size:15px}
 .steps li.cur i{border-color:var(--ink)}
 .steps small{display:block;color:var(--mute);font-size:13px}
 .empty{color:var(--mute);text-align:center;padding:30px 10px}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:620px;margin:0 auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:620px;margin:0 auto;padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs button{position:relative;height:62px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;color:var(--mute)}
 .tabs button.on{color:var(--red);font-weight:700}
 .tabs i{position:absolute;top:6px;left:calc(50% + 6px);background:var(--red);color:#fff;font-style:normal;font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
@@ -170,6 +170,24 @@ textarea.body{min-height:220px;font-size:15px}
 .athumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .attadd{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:2px dashed var(--line);border-radius:12px;color:var(--mute);font-weight:600;cursor:pointer;margin-top:8px}
 .paper .ft{position:absolute;left:96px;right:66px;bottom:26px;font-size:11.5px;color:#777;border-top:1px solid #ddd;padding-top:6px;font-family:Arial,sans-serif}
+/* tìm văn bản, ý kiến khi ký, theo dõi */
+.qbox{margin-bottom:10px}
+.amt{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:6px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat small{display:block;color:var(--mute);font-size:13px}
+.stat b{display:block;font-size:24px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.sumt{width:100%;border-collapse:collapse;font-size:14px}
+.sumt th,.sumt td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.sumt th{font-size:13px;color:var(--mute);font-weight:600}
+.sumt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card.late{border-color:var(--red);box-shadow:inset 5px 0 0 var(--red)}
+.late-t{color:var(--red);font-weight:700}
+.due{font-size:14px;margin-top:4px}
+.ykc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ykc button{min-height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:13px}
+.paper .yk{font-style:italic;font-size:14.5px;line-height:1.3;margin-top:6px;color:#1b2f86}
+.paper tr.sum td{font-weight:700}
 </style>
 </head>
 <body>
@@ -182,6 +200,7 @@ textarea.body{min-height:220px;font-size:15px}
 {
 const KEY='trinhky-v1';
 const TG=/tgWebApp/.test(location.hash+location.search); // mở từ nút trong Telegram
+const FEEDBACK='https://t.me/TanVietBot?start=gopy'; // bot nhận góp ý (lệnh /gopy)
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -195,9 +214,9 @@ const rel=s=>s===today()?'Hôm nay':s===dOff(-1)?'Hôm qua':fmtFull(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const ini=n=>String(n||'?').trim().split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
-const I={inbox:'<path d="M3 13h5l1 3h6l1-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',plus:'<path d="M12 5v14M5 12h14"/>',tpl:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',sign:'<path d="M3 16c3-6 5-6 6-3s3 3 5-1 3-3 4 0"/><path d="M3 21h18"/>',down:'<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',up:'<path d="M12 19V7M7 12l5-5 5 5"/>',dn:'<path d="M12 5v12M7 12l5 5 5-5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',back:'<path d="M15 5l-7 7 7 7"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',send:'<path d="M21 3 3 11l7 3 3 7z"/><path d="M10 14 21 3"/>'};
+const I={inbox:'<path d="M3 13h5l1 3h6l1-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',plus:'<path d="M12 5v14M5 12h14"/>',tpl:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',sign:'<path d="M3 16c3-6 5-6 6-3s3 3 5-1 3-3 4 0"/><path d="M3 21h18"/>',down:'<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',up:'<path d="M12 19V7M7 12l5-5 5 5"/>',dn:'<path d="M12 5v12M7 12l5 5 5-5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',back:'<path d="M15 5l-7 7 7 7"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',send:'<path d="M21 3 3 11l7 3 3 7z"/><path d="M10 14 21 3"/>',chart:'<path d="M3 20h18"/><path d="M6 16v-4M11 16V6M16 16v-7M21 16v-2"/>'};
 const ico=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-const CATS=['Tờ trình','Tạm ứng','Thanh toán','Vật tư','Công văn','Nhân sự','Khác'];
+const CATS=['Tờ trình','Tạm ứng','Thanh toán','Vật tư','Máy móc, thiết bị','Biên bản','An toàn','Công văn','Nhân sự','Khác'];
 const TYPES={text:'Chữ ngắn',para:'Đoạn văn',number:'Số',money:'Số tiền',date:'Ngày',select:'Chọn từ danh sách'};
 function docSo(n){
   n=Math.round(Number(n)||0);if(!n)return'Không đồng';
@@ -275,7 +294,7 @@ function baseT(){
       fields:[F('Công trình','text'),F('Nhà cung cấp','text'),F('Tổng giá trị','money'),F('Ngày cần hàng','date')],table:{on:true,cols:['Tên vật tư, quy cách','ĐVT','Số lượng','Đơn giá','Thành tiền']},
       body:'Để phục vụ thi công công trình [Công trình], Phòng Vật tư đề nghị mua vật tư của [Nhà cung cấp] (báo giá đính kèm), giao trước ngày [Ngày cần hàng].\nTổng giá trị: [Tổng giá trị] (Bằng chữ: [Tổng giá trị bằng chữ]).',
       signers:[{t:'Người đề nghị',who:'creator'},{t:'Kế toán trưởng',who:'p3'},{t:'Giám đốc',who:'p1'}],recips:''},
-    {id:'t14',name:'Đề nghị điều động máy móc, thiết bị',cat:'Vật tư',prefix:'ĐĐ',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ ĐIỀU ĐỘNG THIẾT BỊ',to:'Ban Giám đốc Công ty',
+    {id:'t14',name:'Đề nghị điều động máy móc, thiết bị',cat:'Máy móc, thiết bị',prefix:'ĐĐ',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ ĐIỀU ĐỘNG THIẾT BỊ',to:'Ban Giám đốc Công ty',
       fields:[F('Từ công trình','text'),F('Đến công trình','text'),F('Thời gian điều động','text'),F('Lý do','para')],table:{on:true,cols:['Tên máy, thiết bị','Biển số, mã','Số lượng','Tình trạng']},
       body:'Đề nghị điều động các máy móc, thiết bị dưới đây từ [Từ công trình] đến [Đến công trình].\nThời gian: [Thời gian điều động].\nLý do: [Lý do]',
       signers:[{t:'Người đề nghị',who:'creator'},{t:'Phó giám đốc',who:'p2'},{t:'Giám đốc',who:'p1'}],recips:''},
@@ -298,14 +317,103 @@ function baseT(){
       fields:[F('Nơi đến','text'),F('Từ ngày','date'),F('Đến ngày','date'),F('Mục đích','para'),F('Phương tiện','select',{opts:'Xe công ty, Xe cá nhân, Tàu xe công cộng, Máy bay'}),F('Kinh phí dự kiến','money',{req:false})],table:{on:false,cols:[]},
       body:'Họ tên: [Người lập]. Chức vụ: [Chức vụ].\nĐề nghị được đi công tác tại [Nơi đến] từ ngày [Từ ngày] đến ngày [Đến ngày].\nMục đích: [Mục đích]\nPhương tiện: [Phương tiện]. Kinh phí dự kiến: [Kinh phí dự kiến].',
       signers:[{t:'Người đề nghị',who:'creator'},{t:'Giám đốc',who:'p1'}],recips:''},
-    {id:'t20',name:'Biên bản làm việc',cat:'Khác',prefix:'BB',layout:'row',vv:'',title:'BIÊN BẢN LÀM VIỆC\nV/v [Nội dung]',to:'',
+    {id:'t20',name:'Biên bản làm việc',cat:'Biên bản',prefix:'BB',layout:'row',vv:'',title:'BIÊN BẢN LÀM VIỆC\nV/v [Nội dung]',to:'',
       fields:[F('Nội dung','text'),F('Thời gian, địa điểm','text'),F('Thành phần tham dự','para'),F('Nội dung làm việc','para'),F('Kết luận','para')],table:{on:false,cols:[]},
       body:'Hôm nay, [Thời gian, địa điểm], chúng tôi gồm:\n[Thành phần tham dự]\nNội dung làm việc:\n[Nội dung làm việc]\nKết luận:\n[Kết luận]\nBiên bản được lập xong và thông qua, các bên thống nhất ký tên./.',
       signers:[{t:'Người lập biên bản',who:'creator'},{t:'Đại diện đơn vị',who:'p2'},{t:'Đại diện bên làm việc',who:'hand'}],recips:''},
     {id:'t21',name:'Báo cáo tuần công trường',cat:'Khác',prefix:'BC',layout:'row',vv:'',title:'BÁO CÁO TUẦN\nCông trình [Công trình] – [Tuần]',to:'Ban Giám đốc Công ty',
       fields:[F('Công trình','text'),F('Tuần','text',{def:'Tuần … (từ … đến …)'}),F('Khối lượng đã thực hiện','para'),F('Kế hoạch tuần tới','para'),F('Khó khăn, vướng mắc','para',{req:false}),F('Kiến nghị','para',{req:false})],table:{on:false,cols:[]},
       body:'1. Khối lượng đã thực hiện:\n[Khối lượng đã thực hiện]\n2. Kế hoạch tuần tới:\n[Kế hoạch tuần tới]\n3. Khó khăn, vướng mắc:\n[Khó khăn, vướng mắc]\n4. Kiến nghị:\n[Kiến nghị]',
-      signers:[{t:'Chỉ huy trưởng',who:'creator'},{t:'Giám đốc',who:'p1'}],recips:''}
+      signers:[{t:'Chỉ huy trưởng',who:'creator'},{t:'Giám đốc',who:'p1'}],recips:''},
+    // ----- bổ sung đợt 2 (12/2026) -----
+    {id:'t22',name:'Đề nghị thanh toán tiền nhân công',cat:'Thanh toán',prefix:'ĐNTT',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ THANH TOÁN\nTiền nhân công tháng [Tháng]',to:'Giám đốc Công ty',
+      fields:[F('Tổ đội','text'),F('Công trình','text'),F('Tháng','text'),F('Tổng tiền công','money'),F('Hình thức thanh toán','select',{opts:'Chuyển khoản, Tiền mặt'})],table:{on:true,cols:['Họ và tên','Số công','Đơn giá','Thành tiền','Ghi chú']},
+      body:'Căn cứ bảng chấm công tháng [Tháng] của tổ đội [Tổ đội] tại công trình [Công trình] (kèm theo);\nĐề nghị thanh toán tiền nhân công, tổng số tiền: [Tổng tiền công] (Bằng chữ: [Tổng tiền công bằng chữ]).\nHình thức thanh toán: [Hình thức thanh toán].\nChi tiết:',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Kế toán trưởng',who:'p3'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t23',name:'Biên bản giao nhận vật tư',cat:'Biên bản',prefix:'BBGN',layout:'row',vv:'',title:'BIÊN BẢN GIAO NHẬN VẬT TƯ',to:'',
+      fields:[F('Công trình','text'),F('Thời gian giao nhận','text',{def:'… giờ … ngày … tháng … năm …'}),F('Bên giao','para'),F('Bên nhận','para'),F('Chứng từ kèm theo','text',{req:false,def:'Phiếu xuất kho, hoá đơn số …'})],table:{on:true,cols:['Tên vật tư, quy cách','ĐVT','Số lượng','Tình trạng']},
+      body:'Hôm nay, [Thời gian giao nhận], tại công trình [Công trình], chúng tôi gồm:\nBên giao: [Bên giao]\nBên nhận: [Bên nhận]\nHai bên cùng tiến hành giao nhận vật tư như bảng dưới đây. Bên nhận đã kiểm tra số lượng, chủng loại, chất lượng.\nChứng từ kèm theo: [Chứng từ kèm theo].',
+      signers:[{t:'Bên giao',who:'hand'},{t:'Bên nhận',who:'creator'},{t:'Phòng Vật tư',who:'p4'}],recips:''},
+    {id:'t24',name:'Biên bản nghiệm thu khối lượng',cat:'Biên bản',prefix:'BBNT',layout:'row',vv:'',title:'BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG\nHạng mục: [Hạng mục]',to:'',
+      fields:[F('Công trình','text'),F('Hạng mục','text'),F('Đơn vị thi công','text'),F('Thời gian nghiệm thu','text',{def:'… giờ … ngày … tháng … năm …'}),F('Thành phần nghiệm thu','para',{req:false}),F('Đánh giá chất lượng','para',{def:'Khối lượng thi công đúng hồ sơ thiết kế, đạt yêu cầu kỹ thuật.'}),F('Kết luận','select',{opts:'Đồng ý nghiệm thu, Đồng ý nghiệm thu có điều kiện, Không đồng ý nghiệm thu'})],table:{on:true,cols:['Nội dung công việc','ĐVT','Khối lượng','Ghi chú']},
+      body:'Hôm nay, [Thời gian nghiệm thu], tại công trình [Công trình], chúng tôi gồm:\n[Thành phần nghiệm thu]\nĐã tiến hành nghiệm thu khối lượng hạng mục [Hạng mục] do [Đơn vị thi công] thực hiện.\nĐánh giá chất lượng: [Đánh giá chất lượng]\nKết luận: [Kết luận].\nKhối lượng nghiệm thu:',
+      signers:[{t:'Cán bộ kỹ thuật',who:'creator'},{t:'Đơn vị thi công',who:'hand'},{t:'Phó giám đốc',who:'p2'}],recips:''},
+    {id:'t25',name:'Đề nghị cấp nhiên liệu cho máy',cat:'Máy móc, thiết bị',prefix:'NL',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ CẤP NHIÊN LIỆU',to:'Phòng Vật tư; Ban Giám đốc Công ty',
+      fields:[F('Công trình','text'),F('Thời gian sử dụng','text',{def:'Từ ngày … đến ngày …'}),F('Giá trị dự kiến','money',{req:false})],table:{on:true,cols:['Máy, thiết bị (biển số)','Loại nhiên liệu','Số lít','Ghi chú']},
+      body:'Để máy móc, thiết bị hoạt động phục vụ thi công công trình [Công trình], thời gian [Thời gian sử dụng], đề nghị cấp nhiên liệu như bảng dưới đây.\nGiá trị dự kiến: [Giá trị dự kiến].',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Phòng Vật tư',who:'p4'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t26',name:'Đề nghị sửa chữa máy móc, thiết bị',cat:'Máy móc, thiết bị',prefix:'SC',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ SỬA CHỮA\n[Tên máy, thiết bị]',to:'Ban Giám đốc Công ty',
+      fields:[F('Tên máy, thiết bị','text'),F('Biển số, mã máy','text',{req:false}),F('Nơi đang sử dụng','text'),F('Tình trạng hư hỏng','para'),F('Phương án sửa chữa','para'),F('Đơn vị sửa chữa','text',{req:false}),F('Chi phí dự kiến','money')],table:{on:true,cols:['Phụ tùng, vật tư thay thế','ĐVT','Số lượng','Đơn giá','Thành tiền']},
+      body:'Máy, thiết bị: [Tên máy, thiết bị]. Biển số, mã máy: [Biển số, mã máy].\nNơi đang sử dụng: [Nơi đang sử dụng].\nTình trạng hư hỏng: [Tình trạng hư hỏng]\nPhương án sửa chữa: [Phương án sửa chữa]\nĐơn vị sửa chữa: [Đơn vị sửa chữa].\nChi phí dự kiến: [Chi phí dự kiến] (Bằng chữ: [Chi phí dự kiến bằng chữ]).\nPhụ tùng, vật tư cần thay thế:',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Phó giám đốc',who:'p2'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t27',name:'Đề nghị thuê máy móc, thiết bị',cat:'Máy móc, thiết bị',prefix:'TM',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ THUÊ MÁY MÓC, THIẾT BỊ',to:'Ban Giám đốc Công ty',
+      fields:[F('Công trình','text'),F('Đơn vị cho thuê','text'),F('Thời gian thuê','text'),F('Lý do thuê','para'),F('Tổng giá trị','money')],table:{on:true,cols:['Tên máy, thiết bị','Số lượng','Số ca, ngày','Đơn giá','Thành tiền']},
+      body:'Để phục vụ thi công công trình [Công trình], đề nghị thuê máy móc, thiết bị của [Đơn vị cho thuê], thời gian thuê: [Thời gian thuê].\nLý do thuê: [Lý do thuê]\nTổng giá trị dự kiến: [Tổng giá trị] (Bằng chữ: [Tổng giá trị bằng chữ]). Báo giá kèm theo.\nChi tiết:',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Phó giám đốc',who:'p2'},{t:'Kế toán trưởng',who:'p3'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t28',name:'Đề nghị thanh toán công tác phí',cat:'Thanh toán',prefix:'CTP',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ THANH TOÁN CÔNG TÁC PHÍ',to:'Giám đốc Công ty',
+      fields:[F('Nơi công tác','text'),F('Từ ngày','date'),F('Đến ngày','date'),F('Giấy đi công tác số','text',{req:false}),F('Số tiền đã tạm ứng','money',{req:false}),F('Tổng số tiền','money')],table:{on:true,cols:['Khoản chi','Số hoá đơn, chứng từ','Số tiền']},
+      body:'Họ tên: [Người lập]. Chức vụ: [Chức vụ].\nĐã đi công tác tại [Nơi công tác] từ ngày [Từ ngày] đến ngày [Đến ngày] theo giấy đi công tác số [Giấy đi công tác số].\nĐề nghị thanh toán công tác phí, tổng số tiền: [Tổng số tiền] (Bằng chữ: [Tổng số tiền bằng chữ]).\nSố tiền đã tạm ứng: [Số tiền đã tạm ứng].\nChi tiết các khoản chi (chứng từ kèm theo):',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Kế toán trưởng',who:'p3'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t29',name:'Đề nghị làm thêm giờ',cat:'Nhân sự',prefix:'LTG',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ LÀM THÊM GIỜ',to:'Giám đốc Công ty',
+      fields:[F('Bộ phận, công trình','text'),F('Ngày làm thêm','date'),F('Thời gian','text',{def:'từ … giờ đến … giờ'}),F('Lý do','para')],table:{on:true,cols:['Họ và tên','Chức vụ, nghề','Số giờ','Ghi chú']},
+      body:'Do yêu cầu tiến độ công việc, [Bộ phận, công trình] đề nghị cho những người lao động dưới đây làm thêm giờ ngày [Ngày làm thêm], [Thời gian].\nLý do: [Lý do]\nNgười lao động đồng ý làm thêm giờ; thời gian làm thêm bảo đảm không vượt quá quy định của pháp luật lao động.',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Phó giám đốc',who:'p2'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t30',name:'Báo cáo sự cố, tai nạn lao động',cat:'An toàn',prefix:'BCSC',layout:'row',vv:'',title:'BÁO CÁO SỰ CỐ\n[Loại sự cố] – công trình [Công trình]',to:'Ban Giám đốc Công ty',
+      fields:[F('Công trình','text'),F('Loại sự cố','select',{opts:'Tai nạn lao động, Sự cố máy móc thiết bị, Cháy nổ, Sự cố công trình, Mất cắp tài sản, Khác'}),F('Thời gian xảy ra','text'),F('Vị trí xảy ra','text'),F('Diễn biến','para'),F('Thiệt hại về người','para',{def:'Không'}),F('Thiệt hại về tài sản','para',{def:'Không'}),F('Biện pháp đã xử lý','para'),F('Kiến nghị','para',{req:false})],table:{on:false,cols:[]},
+      body:'1. Thời gian xảy ra: [Thời gian xảy ra].\n2. Vị trí: [Vị trí xảy ra], công trình [Công trình].\n3. Loại sự cố: [Loại sự cố].\n4. Diễn biến:\n[Diễn biến]\n5. Thiệt hại về người: [Thiệt hại về người]\n6. Thiệt hại về tài sản: [Thiệt hại về tài sản]\n7. Biện pháp đã xử lý:\n[Biện pháp đã xử lý]\n8. Kiến nghị:\n[Kiến nghị]',
+      signers:[{t:'Người báo cáo',who:'creator'},{t:'Phó giám đốc',who:'p2'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t31',name:'Đề nghị cấp bảo hộ lao động',cat:'An toàn',prefix:'BHLĐ',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ CẤP BẢO HỘ LAO ĐỘNG',to:'Phòng Vật tư; Ban Giám đốc Công ty',
+      fields:[F('Bộ phận, công trình','text'),F('Lý do cấp','select',{opts:'Cấp cho người mới vào làm, Cấp định kỳ, Thay thế đồ hư hỏng'}),F('Ngày cần nhận','date')],table:{on:true,cols:['Tên trang bị bảo hộ','ĐVT','Số lượng','Người nhận, ghi chú']},
+      body:'Để bảo đảm an toàn cho người lao động tại [Bộ phận, công trình], đề nghị cấp trang bị bảo hộ lao động như bảng dưới đây.\nLý do: [Lý do cấp]. Cần nhận trước ngày [Ngày cần nhận].',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Phòng Vật tư',who:'p4'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t32',name:'Biên bản kiểm tra an toàn lao động',cat:'An toàn',prefix:'BBAT',layout:'row',vv:'',title:'BIÊN BẢN KIỂM TRA AN TOÀN LAO ĐỘNG\nCông trình [Công trình]',to:'',
+      fields:[F('Công trình','text'),F('Thời gian kiểm tra','text',{def:'… giờ … ngày … tháng … năm …'}),F('Thành phần kiểm tra','para'),F('Tồn tại phát hiện','para'),F('Yêu cầu khắc phục','para'),F('Thời hạn khắc phục','date')],table:{on:true,cols:['Nội dung kiểm tra','Kết quả (Đạt/Không đạt)','Ghi chú']},
+      body:'Hôm nay, [Thời gian kiểm tra], đoàn kiểm tra gồm:\n[Thành phần kiểm tra]\nĐã kiểm tra công tác an toàn lao động, vệ sinh môi trường, phòng chống cháy nổ tại công trình [Công trình].\nTồn tại phát hiện:\n[Tồn tại phát hiện]\nYêu cầu khắc phục:\n[Yêu cầu khắc phục]\nThời hạn hoàn thành khắc phục: [Thời hạn khắc phục].\nKết quả kiểm tra chi tiết:',
+      signers:[{t:'Người kiểm tra',who:'creator'},{t:'Chỉ huy trưởng công trình',who:'hand'},{t:'Phó giám đốc',who:'p2'}],recips:''},
+    {id:'t33',name:'Tờ trình so sánh báo giá, chọn nhà cung cấp',cat:'Tờ trình',prefix:'TTr',layout:'row',vv:'',title:'TỜ TRÌNH\nV/v lựa chọn nhà cung cấp [Hàng hoá, dịch vụ]',to:'Ban Giám đốc Công ty',
+      fields:[F('Hàng hoá, dịch vụ','text'),F('Công trình, bộ phận','text'),F('Nhà cung cấp đề xuất','text'),F('Giá trị đề xuất','money'),F('Lý do lựa chọn','para')],table:{on:true,cols:['Nhà cung cấp','Giá chào','Thời gian giao hàng','Điều kiện thanh toán','Nhận xét']},
+      body:'Để mua [Hàng hoá, dịch vụ] phục vụ [Công trình, bộ phận], chúng tôi đã mời chào giá và so sánh các nhà cung cấp như bảng dưới đây (báo giá kèm theo).\nĐề xuất lựa chọn: [Nhà cung cấp đề xuất], giá trị [Giá trị đề xuất] (Bằng chữ: [Giá trị đề xuất bằng chữ]).\nLý do lựa chọn: [Lý do lựa chọn]\nKính trình Ban Giám đốc xem xét, phê duyệt.\nBảng so sánh báo giá:',
+      signers:[{t:'Người lập',who:'creator'},{t:'Phòng Vật tư',who:'p4'},{t:'Kế toán trưởng',who:'p3'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t34',name:'Đề nghị gia hạn hoàn ứng',cat:'Tạm ứng',prefix:'GHU',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ GIA HẠN HOÀN ỨNG',to:'Giám đốc Công ty',
+      fields:[F('Giấy tạm ứng số','text'),F('Ngày tạm ứng','date'),F('Số tiền đã tạm ứng','money'),F('Hạn hoàn ứng cũ','date'),F('Số tiền chưa hoàn ứng','money'),F('Lý do chưa hoàn ứng','para'),F('Đề nghị gia hạn đến ngày','date')],table:{on:false,cols:[]},
+      body:'Tên tôi là: [Người lập]. Chức vụ: [Chức vụ].\nNgày [Ngày tạm ứng] tôi đã tạm ứng số tiền [Số tiền đã tạm ứng] theo giấy đề nghị tạm ứng số [Giấy tạm ứng số], hạn hoàn ứng ngày [Hạn hoàn ứng cũ].\nSố tiền chưa hoàn ứng: [Số tiền chưa hoàn ứng] (Bằng chữ: [Số tiền chưa hoàn ứng bằng chữ]).\nLý do chưa hoàn ứng đúng hạn: [Lý do chưa hoàn ứng]\nĐề nghị Giám đốc cho gia hạn thời hạn hoàn ứng đến ngày [Đề nghị gia hạn đến ngày].',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Kế toán trưởng',who:'p3'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t35',name:'Đề nghị tạm ứng lương',cat:'Tạm ứng',prefix:'TUL',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ TẠM ỨNG LƯƠNG',to:'Giám đốc Công ty',
+      fields:[F('Bộ phận','text'),F('Lương tháng','text'),F('Số tiền đề nghị','money'),F('Lý do','para',{req:false})],table:{on:false,cols:[]},
+      body:'Tên tôi là: [Người lập]. Chức vụ: [Chức vụ]. Bộ phận: [Bộ phận].\nĐề nghị được tạm ứng trước tiền lương tháng [Lương tháng], số tiền: [Số tiền đề nghị] (Bằng chữ: [Số tiền đề nghị bằng chữ]).\nLý do: [Lý do]\nSố tiền tạm ứng được khấu trừ vào kỳ trả lương tháng [Lương tháng].',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Kế toán trưởng',who:'p3'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t36',name:'Đề nghị chuyển tiền cho nhà cung cấp',cat:'Thanh toán',prefix:'ĐNCT',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ CHUYỂN TIỀN',to:'Giám đốc Công ty; Phòng Tài chính – Kế toán',
+      fields:[F('Đơn vị thụ hưởng','text'),F('Số tài khoản','text'),F('Tại ngân hàng','text'),F('Số tiền','money'),F('Nội dung chuyển tiền','text'),F('Căn cứ','para',{def:'Hợp đồng số …; hoá đơn GTGT số … ngày …; biên bản nghiệm thu, giao nhận số …'})],table:{on:false,cols:[]},
+      body:'Đề nghị Phòng Tài chính – Kế toán chuyển tiền với nội dung sau:\n- Đơn vị thụ hưởng: [Đơn vị thụ hưởng].\n- Số tài khoản: [Số tài khoản] tại [Tại ngân hàng].\n- Số tiền: [Số tiền] (Bằng chữ: [Số tiền bằng chữ]).\n- Nội dung chuyển tiền: [Nội dung chuyển tiền].\n- Căn cứ: [Căn cứ]',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Kế toán trưởng',who:'p3'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t37',name:'Biên bản bàn giao mặt bằng thi công',cat:'Biên bản',prefix:'BBBG',layout:'row',vv:'',title:'BIÊN BẢN BÀN GIAO MẶT BẰNG THI CÔNG\nCông trình [Công trình]',to:'',
+      fields:[F('Công trình','text'),F('Thời gian bàn giao','text',{def:'… giờ … ngày … tháng … năm …'}),F('Bên giao','para'),F('Bên nhận','para'),F('Phạm vi bàn giao','para'),F('Hiện trạng mặt bằng','para'),F('Kiến nghị','para',{req:false})],table:{on:false,cols:[]},
+      body:'Hôm nay, [Thời gian bàn giao], tại công trình [Công trình], chúng tôi gồm:\nBên giao: [Bên giao]\nBên nhận: [Bên nhận]\nCùng tiến hành bàn giao mặt bằng thi công với nội dung sau:\n1. Phạm vi bàn giao:\n[Phạm vi bàn giao]\n2. Hiện trạng mặt bằng:\n[Hiện trạng mặt bằng]\n3. Kiến nghị: [Kiến nghị]\nKể từ thời điểm bàn giao, bên nhận chịu trách nhiệm quản lý mặt bằng được giao. Biên bản được các bên thống nhất ký tên./.',
+      signers:[{t:'Đại diện bên giao',who:'hand'},{t:'Đại diện bên nhận',who:'creator'},{t:'Phó giám đốc',who:'p2'}],recips:''},
+    {id:'t38',name:'Tờ trình phát sinh khối lượng',cat:'Tờ trình',prefix:'TTr',layout:'row',vv:'',title:'TỜ TRÌNH\nV/v phát sinh khối lượng hạng mục [Hạng mục]',to:'Ban Giám đốc Công ty',
+      fields:[F('Công trình','text'),F('Hạng mục','text'),F('Nguyên nhân phát sinh','para'),F('Giá trị phát sinh','money'),F('Đề xuất','para')],table:{on:true,cols:['Nội dung phát sinh','ĐVT','Khối lượng','Đơn giá','Thành tiền']},
+      body:'Công trình: [Công trình].\nTrong quá trình thi công hạng mục [Hạng mục] phát sinh khối lượng ngoài hợp đồng như bảng dưới đây.\nNguyên nhân phát sinh: [Nguyên nhân phát sinh]\nGiá trị phát sinh dự kiến: [Giá trị phát sinh] (Bằng chữ: [Giá trị phát sinh bằng chữ]).\nĐề xuất: [Đề xuất]\nKính trình Ban Giám đốc xem xét, phê duyệt.',
+      signers:[{t:'Người lập',who:'creator'},{t:'Phó giám đốc',who:'p2'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t39',name:'Đề nghị kinh phí tiếp khách',cat:'Tờ trình',prefix:'TK',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ KINH PHÍ TIẾP KHÁCH',to:'Giám đốc Công ty',
+      fields:[F('Khách','text'),F('Số người','number'),F('Thời gian','text'),F('Địa điểm','text'),F('Mục đích','para'),F('Kinh phí dự kiến','money')],table:{on:false,cols:[]},
+      body:'Đề nghị Giám đốc duyệt kinh phí tiếp khách với nội dung sau:\n- Khách: [Khách]. Số người: [Số người].\n- Thời gian: [Thời gian]. Địa điểm: [Địa điểm].\n- Mục đích: [Mục đích]\n- Kinh phí dự kiến: [Kinh phí dự kiến] (Bằng chữ: [Kinh phí dự kiến bằng chữ]).',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t40',name:'Đề nghị tuyển dụng',cat:'Nhân sự',prefix:'TD',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ TUYỂN DỤNG',to:'Giám đốc Công ty',
+      fields:[F('Bộ phận, công trình','text'),F('Vị trí cần tuyển','text'),F('Số lượng','number'),F('Yêu cầu','para'),F('Mức lương dự kiến','text',{req:false}),F('Cần có người trước ngày','date'),F('Lý do tuyển','para')],table:{on:false,cols:[]},
+      body:'[Bộ phận, công trình] đề nghị tuyển dụng nhân sự như sau:\n- Vị trí: [Vị trí cần tuyển]. Số lượng: [Số lượng] người.\n- Yêu cầu: [Yêu cầu]\n- Mức lương dự kiến: [Mức lương dự kiến].\n- Cần có người trước ngày: [Cần có người trước ngày].\n- Lý do tuyển: [Lý do tuyển]',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Phó giám đốc',who:'p2'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t41',name:'Đề nghị khen thưởng',cat:'Nhân sự',prefix:'KT',layout:'row',vv:'',title:'GIẤY ĐỀ NGHỊ KHEN THƯỞNG',to:'Giám đốc Công ty',
+      fields:[F('Bộ phận đề nghị','text'),F('Cá nhân, tập thể được đề nghị','para'),F('Thành tích','para'),F('Hình thức khen thưởng','text',{def:'Giấy khen kèm tiền thưởng'}),F('Mức thưởng','money',{req:false})],table:{on:false,cols:[]},
+      body:'[Bộ phận đề nghị] đề nghị Giám đốc Công ty khen thưởng:\n[Cá nhân, tập thể được đề nghị]\nThành tích: [Thành tích]\nHình thức khen thưởng: [Hình thức khen thưởng]. Mức thưởng: [Mức thưởng].',
+      signers:[{t:'Người đề nghị',who:'creator'},{t:'Phó giám đốc',who:'p2'},{t:'Giám đốc',who:'p1'}],recips:''},
+    {id:'t42',name:'Biên bản kiểm kê vật tư',cat:'Vật tư',prefix:'BBKK',layout:'row',vv:'',title:'BIÊN BẢN KIỂM KÊ VẬT TƯ\n[Kho, công trình]',to:'',
+      fields:[F('Kho, công trình','text'),F('Thời điểm kiểm kê','text',{def:'… giờ … ngày … tháng … năm …'}),F('Thành phần kiểm kê','para'),F('Kết luận','para')],table:{on:true,cols:['Tên vật tư, quy cách','ĐVT','Theo sổ sách','Thực tế','Chênh lệch','Ghi chú']},
+      body:'Hôm nay, [Thời điểm kiểm kê], tại [Kho, công trình], chúng tôi gồm:\n[Thành phần kiểm kê]\nĐã tiến hành kiểm kê vật tư, kết quả như bảng dưới đây.\nKết luận: [Kết luận]',
+      signers:[{t:'Người lập',who:'creator'},{t:'Thủ kho',who:'hand'},{t:'Phòng Vật tư',who:'p4'},{t:'Kế toán trưởng',who:'p3'}],recips:''},
+    {id:'t43',name:'Giấy giới thiệu',cat:'Công văn',prefix:'GGT',layout:'cv',vv:'',title:'GIẤY GIỚI THIỆU',to:'[Kính gửi]',
+      fields:[F('Kính gửi','text'),F('Người được giới thiệu','text'),F('Chức vụ người được giới thiệu','text'),F('Về việc','para'),F('Có giá trị đến ngày','date')],table:{on:false,cols:[]},
+      body:'Công ty trân trọng giới thiệu Ông/Bà: [Người được giới thiệu].\nChức vụ: [Chức vụ người được giới thiệu].\nĐược cử đến liên hệ về việc: [Về việc]\nĐề nghị Quý cơ quan tạo điều kiện để Ông/Bà có tên trên hoàn thành nhiệm vụ.\nGiấy giới thiệu có giá trị đến hết ngày [Có giá trị đến ngày].',
+      signers:[{t:'Giám đốc',who:'p1'}],recips:'- Như trên;\n- Lưu: VT.'}
   ];
 }
 function seed(){
@@ -318,7 +426,8 @@ function seed(){
     mk('t5','p6',today(),fv('t5',['Đề nghị bàn giao mặt bằng thi công giai đoạn 2','Ban Quản lý dự án KCN Đồng Văn II','Công ty chúng tôi đã hoàn thành các hạng mục giai đoạn 1 theo hợp đồng. Để bảo đảm tiến độ chung, kính đề nghị Quý Ban bố trí bàn giao mặt bằng giai đoạn 2 trước ngày 20/12/2026.\nRất mong nhận được sự hợp tác của Quý Ban.']),0,{no:'42/2026/CV-TV'}),
     mk('t4','p5',today(),fv('t4',['Nhà xưởng KCN Đồng Văn',dOff(3)]),1,{no:'08/2026/ĐXVT-TV',rows:[['Thép CB400 D16','tấn','4,5',''],['Xi măng PCB40','bao','120','Giao 2 đợt'],['Đá 1x2','m³','30','']]}),
     mk('t2','p6',dOff(-3),fv('t2',['Hành chính','15000000','Chi phí tổ chức kiểm tra an toàn định kỳ tháng 12',dOff(10)]),3,{no:'21/2026/TU-TV',status:'ok'}),
-    mk('t3','p5',dOff(-2),fv('t3',['Thanh toán thuê cẩu tháp tháng 11','Công ty TNHH Thiết bị nâng Minh Phát','95000000','']),1,{no:'11/2026/ĐNTT-TV',status:'no'})
+    mk('t3','p5',dOff(-2),fv('t3',['Thanh toán thuê cẩu tháp tháng 11','Công ty TNHH Thiết bị nâng Minh Phát','95000000','']),1,{no:'11/2026/ĐNTT-TV',status:'no'}),
+    mk('t2','p5',dOff(-20),fv('t2',['Ban chỉ huy công trường','20000000','Mua vật tư phụ, chi phí vận chuyển nhỏ lẻ tại công trường',dOff(-2)]),3,{no:'18/2026/TU-TV',status:'ok',paid:dOff(-19)})
   ];
   D[1].steps[0].s='wait';
   D[4].steps[1]=Object.assign(D[4].steps[1],{s:'no',at:dOff(-1)+' 10:20',note:'Thiếu biên bản xác nhận ca máy, bổ sung rồi trình lại.'});
@@ -333,6 +442,8 @@ if(!S)S=fresh();
 function fixup(){
   if(!S.companies){S.companies=[Object.assign({id:'c1',name:'',short:'',place:'',parent:''},S.company||{})];delete S.company}
   const B=baseT();if(!S.seenT)S.seenT=['t1','t2','t3','t4','t5'];B.forEach(t=>{if(!S.seenT.includes(t.id)){S.seenT.push(t.id);if(!S.templates.some(x=>x.id===t.id))S.templates.push(t)}});
+  // Một lần: đưa 2 mẫu gốc sang nhóm mới (giữ nguyên nếu người dùng đã tự đổi nhóm)
+  if(!S.seenT.includes('m-cat2')){[['t14','Vật tư','Máy móc, thiết bị'],['t20','Khác','Biên bản']].forEach(([id,a,b])=>{const t=S.templates.find(x=>x.id===id);if(t&&t.cat===a)t.cat=b});S.seenT.push('m-cat2')}
   S.docs.forEach(d=>{if(d.status!=='draft'&&!d.cs)d.cs=clone(CO(d))});
   if(!S.people.some(p=>p.id===S.me))S.me=S.people[0].id;
 }
@@ -392,7 +503,7 @@ const me=()=>S.people.find(p=>p.id===S.me)||S.people[0];
 const P=id=>S.people.find(p=>p.id===id)||{name:'(đã xoá)',pos:''};
 const T=id=>S.templates.find(t=>t.id===id);
 const CO=d=>(d&&d.cs)||S.companies.find(c=>c.id===(d&&d.co))||S.companies[0];
-fixup();
+fixup();try{localStorage.setItem(KEY+'-me',JSON.stringify(S))}catch(e){} // lưu ngay mẫu mới thêm khi cập nhật app
 let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),3600)}
 
 // ---------------- văn bản ----------------
@@ -416,7 +527,7 @@ function fill(text,t,d,preview){
 const paras=html=>html.split('\n').map(l=>`<p>${l||'&nbsp;'}</p>`).join('');
 function sigCell(s,cv,signId){
   const img=s.s==='ok'?(s.sig==='gen'?genSig(s.name):s.sig):'';
-  return `<div><div class="t">${esc(s.t)}</div>${cv?'':'<i>(Ký, ghi rõ họ tên)</i>'}<div class="sg">${s.s==='no'?'<span class="rej">TỪ CHỐI</span>':img?`<img src="${esc(img)}" alt="">`:signId?`<button type="button" class="signhere" data-act="sign" data-id="${esc(signId)}">${isMe(s)?'Bấm để ký':'Bấm để '+esc(s.t)+' ký'}</button>`:''}</div><div class="nm">${esc(s.name||'')}</div><span class="es">${s.s==='ok'?'Đã ký điện tử '+esc(fmtAt(s.at)):s.s==='no'?'Từ chối '+esc(fmtAt(s.at)):s.s==='hand'?'Ký tay trên bản in':'Chưa ký'}</span></div>`;
+  return `<div><div class="t">${esc(s.t)}</div>${cv?'':'<i>(Ký, ghi rõ họ tên)</i>'}<div class="sg">${s.s==='no'?'<span class="rej">TỪ CHỐI</span>':img?`<img src="${esc(img)}" alt="">`:signId?`<button type="button" class="signhere" data-act="sign" data-id="${esc(signId)}">${isMe(s)?'Bấm để ký':'Bấm để '+esc(s.t)+' ký'}</button>`:''}</div><div class="nm">${esc(s.name||'')}</div><span class="es">${s.s==='ok'?'Đã ký điện tử '+esc(fmtAt(s.at)):s.s==='no'?'Từ chối '+esc(fmtAt(s.at)):s.s==='hand'?'Ký tay trên bản in':'Chưa ký'}</span>${s.s==='ok'&&s.note?`<div class="yk">Ý kiến: ${esc(s.note)}</div>`:''}</div>`;
 }
 function paperHtml(t,d,preview){
   const dt=d.date||today(),co=CO(d),place=co.place?esc(co.place)+', ':'';
@@ -427,15 +538,40 @@ function paperHtml(t,d,preview){
   else h+='<div style="height:24px"></div>';
   if(t.to)h+=`<div class="to">Kính gửi: ${fill(t.to,t,d,preview)}</div>`;
   h+=`<div class="body">${paras(fill(t.body,t,d,preview))}</div>`;
-  if(t.table&&t.table.on&&t.table.cols.length){const rows=(d.rows&&d.rows.length?d.rows:[t.table.cols.map(()=>'')]);h+=`<table><thead><tr><th>STT</th>${t.table.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="c">${i+1}</td>${t.table.cols.map((c,j)=>`<td>${esc(r[j]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+  if(t.table&&t.table.on&&t.table.cols.length){const rows=(d.rows&&d.rows.length?d.rows:[t.table.cols.map(()=>'')]),sm=rows.length>1?tblSum(t.table.cols,rows):null;h+=`<table><thead><tr><th>STT</th>${t.table.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="c">${i+1}</td>${t.table.cols.map((c,j)=>`<td>${esc(r[j]||'')}</td>`).join('')}</tr>`).join('')}${sm?`<tr class="sum"><td class="c">${sm.j===0?'Cộng':''}</td>${t.table.cols.map((c,j)=>`<td>${j===sm.j?esc(fmtN(sm.s)):j===0?'Cộng':''}</td>`).join('')}</tr>`:''}</tbody></table>`}
   if(d.att&&d.att.length)h+=`<p><i>Kèm theo: ${d.att.length} ảnh đính kèm (phụ lục 1${d.att.length>1?'–'+d.att.length:''}).</i></p>`;
   if(t.layout==='cv')h+=`<div class="cvs"><div class="nn"><b>Nơi nhận:</b><br>${fill(t.recips||'',t,d,preview).replace(/\n/g,'<br>')}</div><div class="sigs" style="margin-top:0">${steps.map(s=>sigCell(s,1,mineId(s))).join('')}</div></div>`;
   else h+=`<div class="sigs" style="grid-template-columns:repeat(${Math.max(1,steps.length)},1fr)">${steps.map(s=>sigCell(s,0,mineId(s))).join('')}</div>`;
   return h+'<div class="ft">Văn bản được lập và ký điện tử trên app trình ký nội bộ.</div>';
 }
 const docTitle=d=>{const f=d.t.fields.find(f=>f.type==='text');const v=f&&d.vals[f.id];return v?d.t.name+': '+v:d.t.name};
+// ---- số tiền, bảng kê, theo dõi ----
+// Đọc số kiểu Việt Nam: 8.500.000 | 8500000 | 4,5
+function numVN(v){let s=String(v??'').replace(/\s|vnđ|đồng|đ/gi,'');if(!s)return NaN;
+  if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(,\d{3})+$/.test(s))s=s.replace(/,/g,'');else if(/^-?\d+,\d+$/.test(s))s=s.replace(',','.');else if(!/^-?\d+(\.\d+)?$/.test(s))return NaN;return Number(s)}
+const fmtN=n=>(Math.round(n*100)/100).toLocaleString('vi-VN');
+// Cộng cột tiền của bảng kê (cột Thành tiền / Số tiền / Giá trị)
+function tblSum(cols,rows){const j=cols.findIndex(c=>/thành tiền|số tiền|giá trị/i.test(c));if(j<0)return null;let s=0,n=0;(rows||[]).forEach(r=>{const v=numVN(r[j]);if(!isNaN(v)){s+=v;n++}});return n?{j,s,n}:null}
+const mainMoney=t=>{const m=t.fields.filter(f=>f.type==='money');return m.filter(f=>f.req).pop()||m[0]||null};
+const amtOf=d=>{const f=mainMoney(d.t);return f?Number((d.vals||{})[f.id])||0:0};
+const money=n=>Number(n||0).toLocaleString('vi-VN')+' đ';
+const ST={wait:'Đang trình',ok:'Đã ký xong',no:'Bị từ chối',draft:'Nháp'};
+const NOPAY=['t9','t34']; // hoàn ứng, gia hạn: không phát sinh chi tiền
+const payable=d=>d.status==='ok'&&amtOf(d)>0&&!NOPAY.includes(d.tid);
+const dueF=t=>t.fields.find(f=>f.type==='date'&&/^(thời )?hạn hoàn ứng$/i.test(f.label.trim()));
+const isAdv=d=>!!dueF(d.t);
+const byLbl=(d,l)=>{const f=d.t.fields.find(f=>f.label.trim().toLowerCase()===l.toLowerCase());return f?String((d.vals||{})[f.id]??''):''};
+// Hạn hoàn ứng; nếu có giấy gia hạn (mẫu t34) đã duyệt ghi đúng số giấy tạm ứng thì lấy hạn mới
+function dueOf(d){let due=String((d.vals||{})[dueF(d.t).id]||''),ext=false;if(d.no)S.docs.forEach(x=>{if(x.status==='ok'&&x.tid==='t34'&&norm(byLbl(x,'Giấy tạm ứng số')).includes(norm(d.no))){const g=byLbl(x,'Đề nghị gia hạn đến ngày');if(g&&g>due){due=g;ext=true}}});return {due,ext}}
+const daysTo=s=>Math.round((new Date(s+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5);
+const advInfo=d=>{const {due,ext}=dueOf(d);return {d,due,ext,days:due?daysTo(due):null}};
+const advList=()=>S.docs.filter(d=>d.status==='ok'&&isAdv(d)&&!d.settled).map(advInfo).sort((a,b)=>(a.days??1e9)-(b.days??1e9));
+const dueTxt=x=>x.due?'Hạn hoàn ứng '+fmtFull(x.due)+(x.ext?' (đã gia hạn)':'')+' · '+(x.days<0?'quá hạn '+(-x.days)+' ngày':x.days===0?'đến hạn hôm nay':'còn '+x.days+' ngày'):'Chưa ghi hạn hoàn ứng';
+// Chuỗi để tìm văn bản: số, tên, người lập, mọi ô đã điền, bảng kê, ý kiến
+const docKey=d=>norm([d.no,docTitle(d),d.t.name,d.t.cat,P(d.by).name,ST[d.status],...d.t.fields.map(f=>{const v=(d.vals||{})[f.id];return v==null||v===''?'':fmtVal(f,v)+(f.type==='money'?' '+v:'')}),...(d.rows||[]).flat(),...(d.steps||[]).map(s=>(s.name||'')+' '+(s.note||''))].join(' '));
+function filterDocs(){const q=norm((sub.q||'').trim()).split(/\s+/).filter(Boolean);let n=0;document.querySelectorAll('#dl>.card').forEach(c=>{const ok=!q.length||q.every(w=>c.dataset.k.includes(w));c.hidden=!ok;n+=ok});const e=$('#dqe');if(e)e.hidden=!q.length||!!n}
 const chain=d=>`<div class="chain">${d.steps.map(s=>`<span class="${s.s==='ok'?'ok':s.s==='no'?'no':s.s==='hand'?'hand':s===cur(d)&&d.status==='wait'?'cur':''}">${esc(s.t)}${s.s==='ok'?' ✓':''}</span>`).join('')}</div>`;
-const stPill=d=>`<span class="pill ${d.status}">${{wait:'Đang trình',ok:'Đã ký xong',no:'Bị từ chối',draft:'Nháp'}[d.status]}</span>`;
+const stPill=d=>`<span class="pill ${d.status}">${ST[d.status]}</span>`;
 let pro;
 function fitPaper(){
   if(pro){pro.disconnect();pro=null}const ws=[...document.querySelectorAll('.pwrap')];if(!ws.length)return;
@@ -464,8 +600,8 @@ let tab='inbox',view='',sub={f:null,cat:''},W=null; // W: bản đang soạn (ph
 const go=v=>{view=v;W=null;render();scrollTo(0,0)};
 function render(){
   $('#meName').textContent=me().name;$('#meName').title='Thông tin của bạn: '+me().name+' – '+me().pos;
-  const n=waitingMe().length;
-  $('#tabs').innerHTML=[['inbox','inbox','Trình ký',n],['new','plus','Tạo mới'],['tpl','tpl','Kho mẫu'],['set','gear','Cài đặt']].map(x=>`<button type="button" class="${tab===x[0]&&!view?'on':tab===x[0]?'on':''}" data-tab="${x[0]}">${ico(x[1])}${x[3]?`<i>${x[3]}</i>`:''}<span>${x[2]}</span></button>`).join('');
+  const n=waitingMe().length,od=advList().filter(x=>x.days!==null&&x.days<=0).length;
+  $('#tabs').innerHTML=[['inbox','inbox','Trình ký',n],['new','plus','Tạo mới'],['track','chart','Theo dõi',od],['tpl','tpl','Kho mẫu'],['set','gear','Cài đặt']].map(x=>`<button type="button" class="${tab===x[0]&&!view?'on':tab===x[0]?'on':''}" data-tab="${x[0]}">${ico(x[1])}${x[3]?`<i>${x[3]}</i>`:''}<span>${x[2]}</span></button>`).join('');
   const [v,arg]=view?[view.split(':')[0],view.split(':').slice(1).join(':')]:[tab,''];
   $('#main').innerHTML=(V[v]||V.inbox)(arg);
   after(v);fitPaper();
@@ -477,10 +613,35 @@ inbox(){
   const L={me:waitingMe(),ok:S.docs.filter(d=>d.status==='ok'),no:S.docs.filter(d=>d.status==='no'),draft:S.docs.filter(d=>d.status==='draft'),all:S.docs}[sub.f].slice().sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
   return `<div class="head"><div><h2>Trình ký</h2><p>${esc(me().name)} · ${esc(me().pos)}</p></div><button type="button" class="btn pri" data-tab="new">${ico('plus')}Tạo văn bản</button></div>
   ${/^\(/.test(me().name)||/^\(/.test(me().pos)?`<div class="start"><b>Bắt đầu dùng</b><p class="muted">Vào Cài đặt điền họ tên, chức vụ của bạn, tên những người ký (Giám đốc, Kế toán trưởng…) và ký mẫu chữ ký một lần.</p><div class="btns"><button type="button" class="btn pri" data-tab="set">Mở Cài đặt</button></div></div>`:''}<div class="seg">${[['me','Đang chờ ký ('+waitingMe().length+')'],['ok','Đã ký xong'],['no','Bị từ chối'],['draft','Nháp'],['all','Tất cả']].map(x=>`<button type="button" class="${sub.f===x[0]?'on':''}" data-f="${x[0]}">${x[1]}</button>`).join('')}</div>
-  <div class="list">${L.map(d=>myTurn(d)?`<div class="card"><div class="row"><span class="pill">${esc(d.t.cat)}</span><span class="pill wait">${isMe(cur(d))?'Chờ bạn ký':'Chờ '+esc(cur(d).t)+' ký'}</span></div><h3>${esc(docTitle(d))}</h3><p class="muted">${d.no?esc(d.no)+' · ':''}${esc(P(d.by).name)} · ${rel(d.date)}</p>${chain(d)}<div class="btns"><button type="button" class="btn pri" data-act="sign" data-id="${d.id}">${ico('sign')}${esc(signLbl(d))}</button><button type="button" class="btn ghost" data-go="doc:${d.id}">Xem văn bản</button></div></div>`:`<button type="button" class="card" data-go="doc:${d.id}"><div class="row"><span class="pill">${esc(d.t.cat)}</span>${stPill(d)}</div><h3>${esc(docTitle(d))}</h3><p class="muted">${d.no?esc(d.no)+' · ':''}${esc(P(d.by).name)} · ${rel(d.date)}</p>${d.status==='draft'?'':chain(d)}</button>`).join('')||`<p class="empty">${sub.f==='me'?'Không có văn bản nào đang chờ ký.':'Chưa có văn bản.'} <button type="button" class="link" data-tab="new">Tạo văn bản</button></p>`}</div>`;
+  ${S.docs.length?`<input class="f qbox" type="search" id="dq" value="${esc(sub.q||'')}" placeholder="Tìm văn bản: số, nội dung, người lập, số tiền…" aria-label="Tìm văn bản" autocomplete="off">`:''}
+  <div class="list" id="dl">${L.map(d=>{const meta=`<p class="muted">${d.no?esc(d.no)+' · ':''}${esc(P(d.by).name)} · ${rel(d.date)}${amtOf(d)?' · <span class="amt">'+money(amtOf(d))+'</span>':''}</p>`,k=esc(docKey(d));return myTurn(d)?`<div class="card" data-k="${k}"><div class="row"><span class="pill">${esc(d.t.cat)}</span><span class="pill wait">${isMe(cur(d))?'Chờ bạn ký':'Chờ '+esc(cur(d).t)+' ký'}</span></div><h3>${esc(docTitle(d))}</h3>${meta}${chain(d)}<div class="btns"><button type="button" class="btn pri" data-act="sign" data-id="${d.id}">${ico('sign')}${esc(signLbl(d))}</button><button type="button" class="btn ghost" data-go="doc:${d.id}">Xem văn bản</button></div></div>`:`<button type="button" class="card" data-k="${k}" data-go="doc:${d.id}"><div class="row"><span class="pill">${esc(d.t.cat)}</span>${stPill(d)}</div><h3>${esc(docTitle(d))}</h3>${meta}${d.status==='draft'?'':chain(d)}</button>`}).join('')||`<p class="empty">${sub.f==='me'?'Không có văn bản nào đang chờ ký.':'Chưa có văn bản.'} <button type="button" class="link" data-tab="new">Tạo văn bản</button></p>`}</div><p class="empty" id="dqe" hidden>Không có văn bản nào khớp. Thử từ khác, hoặc bỏ dấu.</p>`;
 },
 new(){
   return `<div class="head"><div><h2>Tạo văn bản</h2><p>${S.templates.length} mẫu · chọn một mẫu, điền thông tin, ký và trình</p></div></div><input class="f" type="search" id="tq" placeholder="Tìm mẫu: tạm ứng, vật tư, nghỉ phép…" aria-label="Tìm mẫu" style="margin-bottom:4px"><p class="empty" id="tqe" hidden>Không có mẫu nào khớp. Vào Kho mẫu để tạo mẫu mới.</p>`+CATS.map(c=>{const L=S.templates.filter(t=>t.cat===c);return L.length?`<div class="cat">${c}</div><div class="grid">${L.map(t=>`<button type="button" class="tpl" data-go="create:${t.id}"><b>${esc(t.name)}</b><small>${t.signers.map(s=>esc(s.t)).join(' → ')}</small><small>${t.fields.length} trường thông tin${t.table.on?' · có bảng kê':''}</small></button>`).join('')}</div>`:''}).join('');
+},
+track(){
+  const all=S.docs.filter(d=>d.status!=='draft'),months=[...new Set(all.map(d=>String(d.date).slice(0,7)))].sort().reverse().slice(0,12);
+  if(!sub.m||(sub.m!=='all'&&!months.includes(sub.m)))sub.m='all';
+  const m=sub.m,L=m==='all'?all:all.filter(d=>String(d.date).slice(0,7)===m),cnt=s=>L.filter(d=>d.status===s).length;
+  const adv=advList(),unpaid=S.docs.filter(d=>payable(d)&&!d.paid).sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id));
+  const g={};L.forEach(d=>{const o=g[d.t.name]||(g[d.t.name]={n:0,ok:0,sum:0});o.n++;if(d.status==='ok'){o.ok++;o.sum+=amtOf(d)}});
+  const G=Object.entries(g).sort((a,b)=>b[1].sum-a[1].sum||b[1].n-a[1].n);
+  const ml=k=>k==='all'?'Tất cả':'Tháng '+Number(k.slice(5))+'/'+k.slice(0,4);
+  const head=`<div class="head"><div><h2>Theo dõi</h2><p>Tổng hợp văn bản, tiền đã duyệt, tạm ứng cần hoàn</p></div>${all.length?`<button type="button" class="btn ink" data-act="xlsx">${ico('down')}Xuất Excel</button>`:''}</div>`;
+  if(!all.length)return head+`<p class="empty">Chưa có văn bản nào đã trình. Lập và trình văn bản, số liệu sẽ hiện ở đây. <button type="button" class="link" data-tab="new">Tạo văn bản</button></p>`;
+  return head+`<div class="seg">${['all',...months].map(k=>`<button type="button" class="${m===k?'on':''}" data-m="${k}">${ml(k)}</button>`).join('')}</div>
+  <div class="stats"><div class="stat"><small>Đã trình</small><b>${L.length}</b></div><div class="stat"><small>Đang chờ ký</small><b>${cnt('wait')}</b></div><div class="stat"><small>Đã ký xong</small><b>${cnt('ok')}</b></div><div class="stat"><small>Bị từ chối</small><b>${cnt('no')}</b></div></div>
+  <div class="split"><div>
+  <div class="cat">Tạm ứng chưa hoàn (${adv.length}${adv.length?' · '+money(adv.reduce((s,x)=>s+amtOf(x.d),0)):''})</div>
+  <div class="list">${adv.map(x=>`<div class="card${x.days!==null&&x.days<0?' late':''}"><div class="row"><b>${esc(P(x.d.by).name)}</b><span class="amt">${money(amtOf(x.d))}</span></div><p class="muted">${esc(x.d.no||'')} · ${esc(byLbl(x.d,'Lý do tạm ứng')||docTitle(x.d))}</p><p class="due${x.days!==null&&x.days<=0?' late-t':''}">${esc(dueTxt(x))}</p><div class="btns"><button type="button" class="btn ink sm" data-act="settle" data-id="${x.d.id}">Đã hoàn ứng</button>${T('t9')?`<button type="button" class="btn ghost sm" data-act="mk9" data-id="${x.d.id}">Lập giấy hoàn ứng</button>`:''}${T('t34')?`<button type="button" class="btn ghost sm" data-act="mk34" data-id="${x.d.id}">Xin gia hạn</button>`:''}<button type="button" class="btn ghost sm" data-go="doc:${x.d.id}">Xem</button></div></div>`).join('')||'<p class="muted">Không có khoản tạm ứng nào cần hoàn.</p>'}</div>
+  <div class="cat">Đã duyệt, chưa chi tiền (${unpaid.length}${unpaid.length?' · '+money(unpaid.reduce((s,d)=>s+amtOf(d),0)):''})</div>
+  <div class="list">${unpaid.slice(0,40).map(d=>`<div class="card"><div class="row"><b style="flex:1">${esc(docTitle(d))}</b><span class="amt">${money(amtOf(d))}</span></div><p class="muted">${d.no?esc(d.no)+' · ':''}${esc(P(d.by).name)} · ${rel(d.date)}</p><div class="btns"><button type="button" class="btn ink sm" data-act="paid" data-id="${d.id}">Đã chi</button><button type="button" class="btn ghost sm" data-go="doc:${d.id}">Xem</button></div></div>`).join('')||'<p class="muted">Không còn văn bản đã duyệt nào chờ chi tiền.</p>'}</div>
+  <p class="hint">Bấm "Đã chi" khi kế toán đã chi hoặc chuyển tiền, để không sót khoản nào. Hai danh sách này không lọc theo tháng.</p>
+  </div><div>
+  <div class="cat">Tổng hợp theo loại văn bản · ${ml(m)}</div>
+  <div class="panel scroll"><table class="sumt"><thead><tr><th>Loại văn bản</th><th class="n">Đã trình</th><th class="n">Đã duyệt</th><th class="n">Tiền đã duyệt</th></tr></thead><tbody>${G.map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${o.ok}</td><td class="n">${o.sum?money(o.sum):'–'}</td></tr>`).join('')}</tbody></table></div>
+  <p class="hint">Xuất Excel lấy văn bản của ${m==='all'?'tất cả các tháng':ml(m).toLowerCase()}, kèm trang chi tiết từng ô đã điền.</p>
+  </div></div>`;
 },
 tpl(){
   return `<div class="head"><div><h2>Kho mẫu</h2><p>${S.templates.length} mẫu · sửa trường, nội dung, người ký theo cách công ty làm</p></div><button type="button" class="btn pri" data-go="tedit:new">${ico('plus')}Tạo mẫu mới</button></div>`+CATS.map(c=>{const L=S.templates.filter(t=>t.cat===c);return L.length?`<div class="cat">${c}</div><div class="list">${L.map(t=>`<div class="card"><div class="row"><b>${esc(t.name)}</b><span class="muted">Ký hiệu ${esc(t.prefix)}</span></div><p class="muted" style="margin-top:4px">${t.signers.map(s=>esc(s.t)+(s.who==='creator'?'':s.who==='hand'?' (ký tay)':' ('+esc(P(s.who).name)+')')).join(' → ')}</p><div class="btns" style="margin-top:10px"><button type="button" class="btn ink sm" data-go="tedit:${t.id}">${ico('edit')}Sửa mẫu</button><button type="button" class="btn ghost sm" data-act="dup" data-id="${t.id}">${ico('copy')}Nhân bản</button><button type="button" class="btn ghost sm" data-go="create:${t.id}">Dùng mẫu</button></div></div>`).join('')}</div>`:''}).join('');
@@ -494,7 +655,8 @@ set(){
   <div class="two"><div><label class="l" for="c-s${i}">Viết tắt trong số văn bản</label><input class="f" id="c-s${i}" data-c="${i}.short" value="${esc(c.short)}"></div><div><label class="l" for="c-p${i}">Địa danh</label><input class="f" id="c-p${i}" data-c="${i}.place" value="${esc(c.place)}" placeholder="VD: Hà Nội"></div></div><p class="hint">Số văn bản: 15/2026/TTr-${esc(c.short)}${c.place?' · '+esc(c.place)+', ngày … tháng … năm …':''}</p></div>`).join('')}<div class="btns"><button type="button" class="btn ghost sm" data-act="addco">${ico('plus')}Thêm công ty</button></div><p class="hint">Văn bản đã trình giữ nguyên tên công ty lúc trình. Sửa tên chỉ áp dụng cho văn bản lập sau.</p></div>
   <div class="panel"><h3>Chữ ký của bạn</h3><p class="muted">Ký một lần, app dùng cho mọi văn bản bạn ký.</p><div class="sigbox" id="sigbox">${S.sigs[m.id]?`<img src="${esc(S.sigs[m.id])}" alt="Chữ ký đã lưu">`:padHtml()}</div><div class="btns"><button type="button" class="btn ink sm" data-act="savesig">Lưu chữ ký</button><button type="button" class="link" data-act="resign">Ký lại</button></div></div>
   </div><div><div class="panel"><h3>Bạn và những người ký</h3><p class="muted">Họ tên, chức vụ in dưới chữ ký. Dòng đánh dấu "Bạn" là thông tin của bạn.</p><div id="ppl">${S.people.map((p,i)=>`${p.id===S.me?'<span class="pill wait" style="display:inline-block;margin-top:12px">Bạn</span>':''}<div class="two" style="margin-top:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto"><input class="f" aria-label="Họ tên" data-p="${i}.name" value="${esc(p.name)}"><input class="f" aria-label="Chức vụ" data-p="${i}.pos" value="${esc(p.pos)}"><button type="button" class="ib" data-act="delp" data-i="${i}" aria-label="Xoá ${esc(p.name)}">${ico('x')}</button></div>${p.id===S.me?'':`<button type="button" class="link" style="font-size:13px;min-height:28px" data-act="setme" data-i="${i}">Đây là tôi</button>`}`).join('')}</div><div class="btns"><button type="button" class="btn ghost sm" data-act="addp">${ico('plus')}Thêm người</button></div></div>
-  <div class="panel"><h3>Dữ liệu của bạn</h3><p class="muted">${TG?'Lưu trên điện thoại này, trong Telegram. Xoá bộ nhớ đệm Telegram hoặc đổi máy sẽ mất dữ liệu, nên tải bản sao lưu định kỳ (gửi vào Tin nhắn đã lưu của Telegram cho chắc).':COL?'Lưu riêng trong tài khoản Claude của bạn, mở trên máy khác vẫn thấy. Người khác mở link này không xem được dữ liệu của bạn.':'Đang lưu trên trình duyệt của máy này. Nên tải bản sao lưu định kỳ.'}</p><div class="btns"><button type="button" class="btn ink sm" data-act="backup">${ico('down')}Tải bản sao lưu</button><label class="btn ghost sm" for="rsf">Khôi phục từ bản sao lưu</label><input id="rsf" type="file" accept=".json,application/json" hidden></div><div class="btns"><button type="button" class="btn ghost sm" data-act="demo">Nạp dữ liệu mẫu để thử</button><button type="button" class="btn bad sm" data-act="reset">Xoá toàn bộ dữ liệu</button></div></div></div></div>`;
+  <div class="panel"><h3>Dữ liệu của bạn</h3><p class="muted">${TG?'Lưu trên điện thoại này, trong Telegram. Xoá bộ nhớ đệm Telegram hoặc đổi máy sẽ mất dữ liệu, nên tải bản sao lưu định kỳ (gửi vào Tin nhắn đã lưu của Telegram cho chắc).':COL?'Lưu riêng trong tài khoản Claude của bạn, mở trên máy khác vẫn thấy. Người khác mở link này không xem được dữ liệu của bạn.':'Đang lưu trên trình duyệt của máy này. Nên tải bản sao lưu định kỳ.'}</p><div class="btns"><button type="button" class="btn ink sm" data-act="backup">${ico('down')}Tải bản sao lưu</button><label class="btn ghost sm" for="rsf">Khôi phục từ bản sao lưu</label><input id="rsf" type="file" accept=".json,application/json" hidden></div><div class="btns"><button type="button" class="btn ghost sm" data-act="demo">Nạp dữ liệu mẫu để thử</button><button type="button" class="btn bad sm" data-act="reset">Xoá toàn bộ dữ liệu</button></div></div>
+  <div class="panel"><h3>Góp ý, báo lỗi</h3><p class="muted">Thấy chỗ nào chưa tiện, cần thêm mẫu, hay gặp lỗi, nhắn cho TanVietBot. Gửi kèm ảnh chụp màn hình càng tốt.</p><div class="btns"><a class="btn ink sm" href="${FEEDBACK}" target="_blank" rel="noopener" data-tgl="1">${ico('send')}Gửi góp ý qua Telegram</a></div><p class="hint">Hoặc trong Telegram gõ /gopy kèm nội dung gửi cho bot.</p></div></div></div>`;
 },
 create(arg){
   // arg: tid  hoặc  tid|docId (sửa nháp / trình lại từ văn bản cũ)
@@ -506,7 +668,7 @@ create(arg){
   return backBtn()+`<div class="head"><div><h2>${esc(t.name)}</h2><p>${t.signers.map(s=>esc(s.t)).join(' → ')}</p></div></div><div class="split"><div class="side-form"><div class="panel">
   ${S.companies.length>1?`<label class="l" for="v-co">Công ty ban hành</label><select class="f" id="v-co" data-co="1">${S.companies.map(c=>`<option value="${c.id}" ${c.id===d.co?'selected':''}>${esc(c.name.replace(/\n/g,' '))}</option>`).join('')}</select>`:''}
   ${t.fields.map(f=>fieldInput(f,d.vals[f.id])).join('')}
-  ${t.table.on?`<label class="l">Bảng kê</label><div class="scroll"><table class="tbl" id="rows">${rowsHtml(t,d)}</table></div><div class="btns" style="margin-top:6px"><button type="button" class="btn ghost sm" data-act="addrow">${ico('plus')}Thêm dòng</button></div>`:''}
+  ${t.table.on?`<label class="l">Bảng kê</label><div class="scroll"><table class="tbl" id="rows">${rowsHtml(t,d)}</table></div><p class="hint" id="tsum" aria-live="polite"></p><div class="btns" style="margin-top:6px"><button type="button" class="btn ghost sm" data-act="addrow">${ico('plus')}Thêm dòng</button></div>`:''}
   </div><div class="panel"><h3>Ảnh đính kèm</h3><p class="muted">Hoá đơn, bảng kê chi phí, báo giá, ảnh hiện trường… Mỗi ảnh in thành một trang phụ lục sau văn bản.</p><div id="attl">${attList()}</div>
   <label class="attadd" for="attf">${ico('plus')}Chọn ảnh hoặc chụp ảnh</label><input id="attf" type="file" accept="image/*" multiple hidden></div>
   <div class="btns"><button type="button" class="btn pri" data-act="submit">${ico('sign')}Ký và trình</button><button type="button" class="btn ghost" data-act="draft">Lưu nháp</button></div></div>
@@ -516,7 +678,9 @@ doc(id){
   const d=S.docs.find(x=>x.id===id);if(!d)return V.inbox();
   const c=cur(d),mine=myTurn(d),own=d.by===S.me;
   return backBtn()+`<div class="head"><div><h2>${esc(docTitle(d))}</h2><p>${d.no?esc(d.no)+' · ':''}lập bởi ${esc(P(d.by).name)}, ${rel(d.date)}</p></div>${stPill(d)}</div>${mine?`<div class="turn"><div><b>${isMe(c)?'Đến lượt bạn ký':'Chờ '+esc(c.t)+' ký'}</b><p class="muted">${isMe(c)?'Ký với vai trò '+esc(c.t)+'. Xem kỹ văn bản và ảnh đính kèm trước khi ký.':esc(c.name)+' có thể ký ngay trên máy này, hoặc để trống và ký tay sau khi in.'}</p></div><div class="btns"><button type="button" class="btn pri" data-act="sign" data-id="${d.id}">${ico('sign')}${esc(signLbl(d))}</button>${isMe(c)?'':`<button type="button" class="btn ghost" data-act="hand" data-id="${d.id}">Để ký tay khi in</button>`}<button type="button" class="btn bad" data-act="reject" data-id="${d.id}">${isMe(c)?'Từ chối':'Ghi nhận từ chối'}</button></div></div>`:''}<div class="split"><div>
-  <div class="panel"><h3>Tiến trình ký</h3><ol class="steps">${d.steps.map((s,i)=>`<li class="${s.s==='ok'?'ok':s.s==='no'?'no':s===c&&d.status==='wait'?'cur':''}"><i>${s.s==='ok'?'✓':s.s==='no'?'✕':i+1}</i><div><b>${esc(s.t)}</b>${s.name?' – '+esc(s.name):''}<small>${s.s==='ok'?'Đã ký '+esc(fmtAt(s.at)):s.s==='no'?'Từ chối '+esc(fmtAt(s.at)):s.s==='hand'?'Ký tay trên bản in':s===c&&d.status==='wait'?'Đang chờ ký':'Chưa đến lượt'}</small>${s.note?`<small style="color:var(--red)">Lý do: ${esc(s.note)}</small>`:''}</div></li>`).join('')}</ol>
+  <div class="panel"><h3>Tiến trình ký</h3><ol class="steps">${d.steps.map((s,i)=>`<li class="${s.s==='ok'?'ok':s.s==='no'?'no':s===c&&d.status==='wait'?'cur':''}"><i>${s.s==='ok'?'✓':s.s==='no'?'✕':i+1}</i><div><b>${esc(s.t)}</b>${s.name?' – '+esc(s.name):''}<small>${s.s==='ok'?'Đã ký '+esc(fmtAt(s.at)):s.s==='no'?'Từ chối '+esc(fmtAt(s.at)):s.s==='hand'?'Ký tay trên bản in':s===c&&d.status==='wait'?'Đang chờ ký':'Chưa đến lượt'}</small>${s.note?(s.s==='no'?`<small style="color:var(--red)">Lý do: ${esc(s.note)}</small>`:`<small>Ý kiến: ${esc(s.note)}</small>`):''}</div></li>`).join('')}</ol>
+  ${payable(d)?`<p class="muted" style="margin-top:12px">${d.paid?'✓ Đã chi tiền ngày '+fmtFull(d.paid):'Chưa ghi nhận chi tiền'} <button type="button" class="link" data-act="paid" data-id="${d.id}">${d.paid?'Bỏ đánh dấu':'Đánh dấu đã chi'}</button></p>`:''}
+  ${d.status==='ok'&&isAdv(d)?`<p class="muted">${d.settled?'✓ Đã hoàn ứng ngày '+fmtFull(d.settled):esc(dueTxt(advInfo(d)))} <button type="button" class="link" data-act="settle" data-id="${d.id}">${d.settled?'Bỏ đánh dấu':'Đánh dấu đã hoàn ứng'}</button></p>`:''}
   </div>
   <div class="btns">${d.status!=='draft'?`<button type="button" class="btn ink" data-act="pdf">${ico('down')}Tải PDF để in</button>`:''}${own&&d.status==='draft'?`<button type="button" class="btn pri" data-go="create:${d.tid}|${d.id}">${ico('edit')}Sửa và trình</button><button type="button" class="btn bad" data-act="deldraft" data-id="${d.id}">Xoá nháp</button>`:''}${own&&d.status==='no'?`<button type="button" class="btn pri" data-go="create:${d.tid}|${d.id}">${ico('edit')}Sửa và trình lại</button>`:''}${d.status!=='draft'?`<button type="button" class="btn ghost" data-go="create:${d.tid}|${d.id}">${ico('copy')}Lập văn bản tương tự</button>`:''}</div></div>
   <div class="side">${paperBox(d.t,d,false)}</div></div>`;
@@ -553,7 +717,17 @@ function fieldInput(f,v){
   return lab+`<input class="f" type="${f.type==='date'?'date':f.type==='number'?'number':'text'}" ${f.type==='number'?'inputmode="decimal"':''} ${at} value="${esc(v)}">`;
 }
 const rowsHtml=(t,d)=>`<tr>${t.table.cols.map(c=>`<td class="muted" style="font-size:12.5px">${esc(c)}</td>`).join('')}<td></td></tr>`+d.rows.map((r,i)=>`<tr>${t.table.cols.map((c,j)=>`<td><input aria-label="${esc(c)} dòng ${i+1}" data-r="${i}.${j}" value="${esc(r[j]||'')}"></td>`).join('')}<td><button type="button" class="ib" data-act="delrow" data-i="${i}" aria-label="Xoá dòng ${i+1}">${ico('x')}</button></td></tr>`).join('');
-function after(v){if(v==='set')initPad()}
+function after(v){if(v==='set')initPad();if(v==='inbox')filterDocs();if(v==='create')updTsum()}
+// Dòng "Cộng" dưới bảng kê khi soạn, kèm nút điền tổng vào ô số tiền chính
+function updTsum(){const el=$('#tsum');if(!el||!W)return;const s=tblSum(W.t.table.cols,W.d.rows),f=mainMoney(W.t);
+  el.innerHTML=s?`Cộng cột ${esc(W.t.table.cols[s.j])}: <b>${esc(fmtN(s.s))}</b>${f&&Number(W.d.vals[f.id])!==Math.round(s.s)?` · <button type="button" class="link" data-act="usesum">Điền vào ô ${esc(f.label)}</button>`:''}`:''}
+// Tự tính Thành tiền = Số lượng × (Số ca…) × Đơn giá khi ô Thành tiền còn trống hoặc do app tự điền
+function autoMul(i,j){const c=W.t.table.cols.map(x=>x.trim().toLowerCase()),jT=c.indexOf('thành tiền'),jP=c.indexOf('đơn giá'),jQ=c.map((x,k)=>/^(số lượng|khối lượng|số công|số ca, ngày|số ca|số ngày|số lít|số giờ)$/.test(x)?k:-1).filter(k=>k>=0);
+  if(jT<0||jP<0||!jQ.length||(j!==jP&&!jQ.includes(j)))return;const r=W.d.rows[i],p=numVN(r[jP]),q=jQ.map(k=>numVN(r[k])).filter(x=>!isNaN(x));W.auto=W.auto||{};if(isNaN(p)||!q.length)return;
+  const v=Math.round(q.reduce((a,b)=>a*b,1)*p).toLocaleString('vi-VN');if(!String(r[jT]||'').trim()||r[jT]===W.auto[i]){r[jT]=v;W.auto[i]=v;const inp=document.querySelector(`[data-r="${i}.${jT}"]`);if(inp)inp.value=v}}
+// Mở mẫu mới và điền sẵn các ô theo tên trường
+function prefill(tid,map){if(!T(tid))return toast('Mẫu này không còn trong Kho mẫu.');tab='new';view='create:'+tid;W=null;render();
+  Object.entries(map).forEach(([l,v])=>{const f=W.t.fields.find(f=>f.label.trim().toLowerCase()===l.toLowerCase());if(f&&v!=null&&v!=='')W.d.vals[f.id]=String(v)});render();scrollTo(0,0);toast('Đã điền sẵn thông tin từ giấy tạm ứng. Kiểm tra lại rồi trình.')}
 
 // ---------------- chữ ký ----------------
 const padHtml=()=>'<canvas id="pad" width="600" height="220" aria-label="Ô ký tên, ký bằng ngón tay hoặc chuột"></canvas><span class="sighint">Ký bằng ngón tay hoặc chuột vào đây</span>';
@@ -566,10 +740,10 @@ function initPad(){
   c.onpointerup=c.onpointercancel=()=>{on=false};
 }
 function takeSig(own){const c=$('#pad');if(!c)return own?S.sigs[S.me]||null:null;if(!drawn)return null;const img=c.toDataURL('image/png');if(own)S.sigs[S.me]=img;return img}
-function sigSheet(title,info,btn,onOk,step){
+function sigSheet(title,info,btn,onOk,step,extra){
   const own=!step||isMe(step),nm=own?me().name:step.name,saved=own&&S.sigs[S.me];
-  const f=$('#sf');f.innerHTML=`<h2>${title}</h2>${info}<p class="muted" style="margin-top:10px">Chữ ký của ${esc(nm)}${own?'':' – mời người này ký trực tiếp vào ô dưới'}</p><div class="sigbox" id="sigbox">${saved?`<img src="${esc(saved)}" alt="Chữ ký đã lưu">`:padHtml()}</div><div class="row"><span class="muted" style="font-size:13px">${saved?'Dùng chữ ký đã lưu':own?'Ký một lần, lần sau app tự dùng':'Chữ ký này chỉ dùng cho văn bản này, không lưu lại'}</span><button type="button" class="link" data-act="resign">Ký lại</button></div><p class="req" id="serr" hidden></p><div class="btns"><button type="submit" class="btn pri" style="flex:1">${ico('sign')}${btn}</button><button type="button" class="btn ghost" data-close>Huỷ</button></div>`;
-  f.onsubmit=e=>{e.preventDefault();const s=takeSig(own);if(!s){const m=$('#serr');m.textContent='Vui lòng ký vào ô chữ ký.';m.hidden=false;return}closeSheet();onOk(s)};
+  const f=$('#sf');f.innerHTML=`<h2>${title}</h2>${info}${extra||''}<p class="muted" style="margin-top:10px">Chữ ký của ${esc(nm)}${own?'':' – mời người này ký trực tiếp vào ô dưới'}</p><div class="sigbox" id="sigbox">${saved?`<img src="${esc(saved)}" alt="Chữ ký đã lưu">`:padHtml()}</div><div class="row"><span class="muted" style="font-size:13px">${saved?'Dùng chữ ký đã lưu':own?'Ký một lần, lần sau app tự dùng':'Chữ ký này chỉ dùng cho văn bản này, không lưu lại'}</span><button type="button" class="link" data-act="resign">Ký lại</button></div><p class="req" id="serr" hidden></p><div class="btns"><button type="submit" class="btn pri" style="flex:1">${ico('sign')}${btn}</button><button type="button" class="btn ghost" data-close>Huỷ</button></div>`;
+  f.onsubmit=e=>{e.preventDefault();const s=takeSig(own);if(!s){const m=$('#serr');m.textContent='Vui lòng ký vào ô chữ ký.';m.hidden=false;return}const yk=$('#yk'),note=yk?yk.value.trim().slice(0,160):'';closeSheet();onOk(s,note)};
   $('#sheet').hidden=false;initPad();
 }
 const closeSheet=()=>{$('#sheet').hidden=true;$('#sf').onsubmit=null};
@@ -597,10 +771,11 @@ function handDoc(id){const d=S.docs.find(x=>x.id===id),s=cur(d);s.s='hand';s.at=
 function saveDraft(){const {t,d}=W;const doc={id:d.id,tid:d.tid,t:clone(t),by:S.me,date:today(),vals:clone(d.vals),rows:clone(d.rows),att:clone(d.att||[]),co:d.co,no:'',status:'draft',steps:buildSteps(t,S.me)};S.docs=S.docs.filter(x=>x.id!==doc.id);S.docs.push(doc);save();toast('Đã lưu nháp.');tab='inbox';sub.f='draft';go('')}
 function signDoc(id){
   const d=S.docs.find(x=>x.id===id),st=cur(d);
-  sigSheet(isMe(st)?'Ký duyệt':st.t+' ký',`<p class="muted">${esc(d.no)} · ${esc(P(d.by).name)}</p><p style="margin-top:6px"><b>${esc(docTitle(d))}</b></p>`,'Ký duyệt',sig=>{
-    const s=cur(d);s.s='ok';s.at=today()+' '+nowT();s.sig=sig;
+  const yk=`<label class="l" for="yk">Ý kiến (không bắt buộc, in dưới chữ ký ${esc(st.t)})</label><textarea class="f" id="yk" maxlength="160" rows="2" style="min-height:58px" placeholder="VD: Đồng ý"></textarea><div class="ykc">${['Đồng ý','Đồng ý, chuyển Kế toán thanh toán','Đồng ý, thực hiện đúng quy định'].map(x=>`<button type="button" data-yk="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+  sigSheet(isMe(st)?'Ký duyệt':st.t+' ký',`<p class="muted">${esc(d.no)} · ${esc(P(d.by).name)}${amtOf(d)?' · '+money(amtOf(d)):''}</p><p style="margin-top:6px"><b>${esc(docTitle(d))}</b></p>`,'Ký duyệt',(sig,note)=>{
+    const s=cur(d);s.s='ok';s.at=today()+' '+nowT();s.sig=sig;s.note=note||'';
     const nx=cur(d);if(!nx)d.status='ok';save();toast(nx?'Đã ký. Tiếp theo: '+nx.t+' ('+nx.name+').':'Đã ký đủ. Văn bản hoàn tất, có thể tải PDF.');render();
-  },st);
+  },st,yk);
 }
 function rejectDoc(id){
   const d=S.docs.find(x=>x.id===id),f=$('#sf');
@@ -623,6 +798,30 @@ async function backup(){
   catch(e){toast(e&&e.code==='declined'?'Đã huỷ tải.':'Không tải được bản sao lưu.')}
 }
 const loadLib=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Không tải được thư viện tạo PDF'));document.head.appendChild(s)});
+// Xuất danh sách văn bản ra Excel (.xlsx); không tải được thư viện hoặc Telegram không chia sẻ được .xlsx thì xuất .csv
+async function exportXlsx(btn){
+  const all=S.docs.filter(d=>d.status!=='draft'),m=sub.m||'all',L=(m==='all'?all:all.filter(d=>String(d.date).slice(0,7)===m)).slice().sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id));
+  if(!L.length)return toast('Chưa có văn bản để xuất.');
+  const head=['Số văn bản','Ngày lập','Loại văn bản','Nhóm','Nội dung','Người lập','Số tiền (đồng)','Trạng thái','Đang chờ','Đã chi tiền','Đã hoàn ứng','Công ty'];
+  const rows=L.map(d=>{const c=d.status==='wait'&&cur(d);return [d.no||'',fmtFull(d.date),d.t.name,d.t.cat,docTitle(d),P(d.by).name,amtOf(d)||'',ST[d.status],c?c.t+(c.name?' – '+c.name:''):'',d.paid?fmtFull(d.paid):'',d.settled?fmtFull(d.settled):'',CO(d).name.replace(/\n/g,' ')]});
+  const det=[['Số văn bản','Loại văn bản','Thông tin','Giá trị']];L.forEach(d=>{d.t.fields.forEach(f=>{const v=(d.vals||{})[f.id];if(v!==''&&v!=null)det.push([d.no||'',d.t.name,f.label,(f.type==='money'||f.type==='number')&&!isNaN(Number(v))?Number(v):f.type==='date'?fmtFull(v):String(v)])});(d.steps||[]).forEach(s=>{if(s.note)det.push([d.no||'',d.t.name,(s.s==='no'?'Lý do từ chối – ':'Ý kiến – ')+s.t,s.note])})});
+  const base='trinh-ky-'+(m==='all'?'tat-ca':m),csv=()=>new Blob(['﻿'+[head,...rows].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv'});
+  const old=btn.innerHTML;btn.disabled=true;btn.textContent='Đang tạo file…';
+  try{
+    let blob=null,fn=base+'.xlsx';
+    try{
+      if(!window.XLSX)await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+      const X=window.XLSX,wb=X.utils.book_new(),ws=X.utils.aoa_to_sheet([head,...rows]);ws['!cols']=[15,11,32,14,46,20,16,12,26,12,12,34].map(w=>({wch:w}));
+      for(let r=1;r<=rows.length;r++){const c=ws[X.utils.encode_cell({r,c:6})];if(c&&typeof c.v==='number')c.z='#,##0'}
+      X.utils.book_append_sheet(wb,ws,'Văn bản');const w2=X.utils.aoa_to_sheet(det);w2['!cols']=[15,32,30,60].map(w=>({wch:w}));X.utils.book_append_sheet(wb,w2,'Chi tiết');
+      const XT='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';blob=new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:XT});
+      if(TG&&navigator.canShare&&!navigator.canShare({files:[new File([blob],fn,{type:XT})]}))blob=null;
+    }catch(e){blob=null}
+    if(!blob){blob=csv();fn=base+'.csv'}
+    if(await saveFile(blob,fn))toast('Đã xuất '+fn+' ('+L.length+' văn bản).');
+  }catch(e){toast(e&&e.code==='declined'?'Đã huỷ tải.':'Không xuất được file.')}
+  finally{btn.disabled=false;btn.innerHTML=old}
+}
 async function makePdf(btn,d){
   const p=$('#paper');if(!p)return;const old=btn.innerHTML;btn.disabled=true;btn.textContent='Đang tạo PDF…';
   try{
@@ -645,8 +844,11 @@ function getPath(o,path){return path.split('.').reduce((x,k)=>x&&x[k],o)}
 
 // ---------------- sự kiện ----------------
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-tab],[data-go],[data-act],[data-f],[data-back],[data-close],[data-ins]');if(!b)return;
+  const lk=e.target.closest('a[data-tgl]');
+  if(lk){const tg=window.Telegram&&window.Telegram.WebApp;if(TG&&tg&&tg.openTelegramLink){e.preventDefault();try{tg.openTelegramLink(lk.href)}catch(_){location.href=lk.href}}return}
+  const b=e.target.closest('[data-tab],[data-go],[data-act],[data-f],[data-m],[data-back],[data-close],[data-ins]');if(!b)return;
   if(b.dataset.close!==undefined)return closeSheet();
+  if(b.dataset.m){sub.m=b.dataset.m;const y=scrollY;render();scrollTo(0,y);return}
   if(b.dataset.tab){tab=b.dataset.tab;go('');return}
   if(b.dataset.back!==undefined){if(b.dataset.back)tab=b.dataset.back;go('');return}
   if(b.dataset.go){go(b.dataset.go);return}
@@ -660,8 +862,14 @@ document.addEventListener('click',e=>{
   else if(a==='hand')handDoc(b.dataset.id);
   else if(a==='pdf')makePdf(b,S.docs.find(x=>x.id===view.slice(4)));
   else if(a==='deldraft'){S.docs=S.docs.filter(x=>x.id!==b.dataset.id);save();toast('Đã xoá nháp.');tab='inbox';go('')}
-  else if(a==='addrow'){W.d.rows.push(W.t.table.cols.map(()=>''));$('#rows').innerHTML=rowsHtml(W.t,W.d);refreshPaper(W.t,W.d,true)}
-  else if(a==='delrow'){W.d.rows.splice(i,1);$('#rows').innerHTML=rowsHtml(W.t,W.d);refreshPaper(W.t,W.d,true)}
+  else if(a==='addrow'){W.d.rows.push(W.t.table.cols.map(()=>''));$('#rows').innerHTML=rowsHtml(W.t,W.d);refreshPaper(W.t,W.d,true);updTsum()}
+  else if(a==='delrow'){W.d.rows.splice(i,1);W.auto={};$('#rows').innerHTML=rowsHtml(W.t,W.d);refreshPaper(W.t,W.d,true);updTsum()}
+  else if(a==='usesum'){const s=tblSum(W.t.table.cols,W.d.rows),f=mainMoney(W.t);if(!s||!f)return;const v=String(Math.round(s.s));W.d.vals[f.id]=v;const el=$('#v-'+f.id);if(el)el.value=v;const w=$('#w-'+f.id);if(w)w.textContent=docSo(v);refreshPaper(W.t,W.d,true);updTsum();toast('Đã điền '+fmtN(s.s)+' vào ô '+f.label+'.')}
+  else if(a==='xlsx')exportXlsx(b);
+  else if(a==='paid'||a==='settle'){const d=S.docs.find(x=>x.id===b.dataset.id);if(!d)return;const k=a==='paid'?'paid':'settled';d[k]=d[k]?'':today();save();const y=scrollY;render();scrollTo(0,y);toast(d[k]?(a==='paid'?'Đã ghi nhận chi tiền ':'Đã ghi nhận hoàn ứng ')+(d.no||'')+'.':'Đã bỏ đánh dấu.')}
+  else if(a==='mk9'||a==='mk34'){const d=S.docs.find(x=>x.id===b.dataset.id);if(!d)return;const x=advInfo(d),amt=amtOf(d);
+    if(a==='mk9')prefill('t9',{'Bộ phận':byLbl(d,'Bộ phận'),'Số tiền đã tạm ứng':amt});
+    else prefill('t34',{'Giấy tạm ứng số':d.no,'Ngày tạm ứng':d.date,'Số tiền đã tạm ứng':amt,'Hạn hoàn ứng cũ':x.due,'Số tiền chưa hoàn ứng':amt})}
   else if(a==='delatt'){W.d.att.splice(i,1);$('#attl').innerHTML=attList();refreshPaper(W.t,W.d,true)}
   else if(a==='resign'){const bx=$('#sigbox');if(bx){bx.innerHTML=padHtml();initPad()}}
   else if(a==='savesig'){const c=$('#pad');if(!c){toast('Chữ ký đã được lưu. Bấm Ký lại để đổi.');return}if(!drawn){toast('Hãy ký vào ô trước.');return}S.sigs[S.me]=c.toDataURL('image/png');save();toast('Đã lưu chữ ký.');render()}
@@ -670,7 +878,7 @@ document.addEventListener('click',e=>{
   else if(a==='addp'){S.people.push({id:'p'+uid(),name:'Người mới',pos:'Chức vụ'});save();render()}
   else if(a==='delp'){if(S.people.length<=1)return toast('Cần ít nhất một người.');const p=S.people[i];if(p.id===S.me)return toast('Không xoá được dòng thông tin của bạn.');S.people.splice(i,1);save();toast('Đã xoá '+p.name+'.');render()}
   else if(a==='reset'){const f=$('#sf');f.innerHTML=`<h2>Xoá toàn bộ dữ liệu?</h2><p class="muted">Mọi văn bản, mẫu đã sửa, người ký và chữ ký sẽ bị xoá, không lấy lại được (trừ khi bạn có bản sao lưu). App trở về như lúc mới dùng.</p><div class="btns"><button type="submit" class="btn bad" style="flex:1">Xoá hết</button><button type="button" class="btn ghost" data-close>Huỷ</button></div>`;f.onsubmit=ev=>{ev.preventDefault();S=fresh();save();closeSheet();tab='inbox';sub.f=null;go('');toast('Đã xoá toàn bộ dữ liệu.')};$('#sheet').hidden=false}
-  else if(a==='demo'){const f=$('#sf');f.innerHTML=`<h2>Nạp dữ liệu mẫu?</h2><p class="muted">Thay toàn bộ dữ liệu hiện tại bằng dữ liệu mẫu (5 văn bản, 6 người) để xem thử. Dữ liệu của bạn sẽ bị thay thế, nên tải bản sao lưu trước.</p><div class="btns"><button type="submit" class="btn pri" style="flex:1">Nạp dữ liệu mẫu</button><button type="button" class="btn ghost" data-close>Huỷ</button></div>`;f.onsubmit=ev=>{ev.preventDefault();S=seed();fixup();save();closeSheet();tab='inbox';sub.f=null;go('');toast('Đã nạp dữ liệu mẫu.')};$('#sheet').hidden=false}
+  else if(a==='demo'){const f=$('#sf');f.innerHTML=`<h2>Nạp dữ liệu mẫu?</h2><p class="muted">Thay toàn bộ dữ liệu hiện tại bằng dữ liệu mẫu (6 văn bản, 6 người) để xem thử. Dữ liệu của bạn sẽ bị thay thế, nên tải bản sao lưu trước.</p><div class="btns"><button type="submit" class="btn pri" style="flex:1">Nạp dữ liệu mẫu</button><button type="button" class="btn ghost" data-close>Huỷ</button></div>`;f.onsubmit=ev=>{ev.preventDefault();S=seed();fixup();save();closeSheet();tab='inbox';sub.f=null;go('');toast('Đã nạp dữ liệu mẫu.')};$('#sheet').hidden=false}
   else if(a==='backup')backup(b);
   else if(a==='setme'){S.me=S.people[i].id;save();render();toast('Đã đặt '+S.people[i].name+' là bạn.')}
   else if(a==='dup'){const t=clone(T(b.dataset.id));t.id=uid();t.name+=' (bản sao)';S.templates.push(t);save();toast('Đã nhân bản mẫu.');go('tedit:'+t.id)}
@@ -698,10 +906,11 @@ document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.re
 const norm=v=>String(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
 document.addEventListener('input',e=>{
   const el=e.target,ds=el.dataset;
+  if(el.id==='dq'){sub.q=el.value;if(el.value.trim()&&sub.f!=='all'){sub.f='all';const p=el.selectionStart;render();const n=$('#dq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_){}}}else filterDocs();return}
   if(el.id==='tq'){const q=norm(el.value.trim());let any=0;document.querySelectorAll('#main .grid').forEach(g=>{let n=0;g.querySelectorAll('.tpl').forEach(b=>{const ok=!q||norm(b.textContent+' '+g.previousElementSibling.textContent).includes(q);b.hidden=!ok;n+=ok});g.hidden=!n;g.previousElementSibling.hidden=!n;any+=n});$('#tqe').hidden=!!any;return}
   if(ds.v&&W){W.d.vals[ds.v]=el.value;const w=$('#w-'+ds.v);if(w)w.textContent=el.value?docSo(el.value):'';refreshPaper(W.t,W.d,true)}
   else if(ds.an!==undefined&&W){W.d.att[Number(ds.an)].name=el.value;refreshPaper(W.t,W.d,true)}
-  else if(ds.r&&W){const [i,j]=ds.r.split('.').map(Number);W.d.rows[i][j]=el.value;refreshPaper(W.t,W.d,true)}
+  else if(ds.r&&W){const [i,j]=ds.r.split('.').map(Number);W.d.rows[i][j]=el.value;autoMul(i,j);refreshPaper(W.t,W.d,true);updTsum()}
   else if(ds.e&&W&&el.type!=='checkbox'&&el.tagName!=='SELECT'){setPath(W.t,ds.e,el.value);refreshPaper(W.t,{by:S.me,date:today(),vals:{},rows:[]},true)}
   else if(ds.cols&&W){W.t.table.cols=el.value.split('|').map(s=>s.trim()).filter(Boolean);refreshPaper(W.t,{by:S.me,date:today(),vals:{},rows:[]},true)}
   else if(ds.c){const [i,k]=ds.c.split('.');S.companies[i][k]=el.value;save()}
@@ -718,7 +927,7 @@ document.addEventListener('change',e=>{
   if(ds.co&&W){W.d.co=el.value;S.lastCo=el.value;save();refreshPaper(W.t,W.d,true)}
   if(ds.c||ds.p){const y=scrollY;render();scrollTo(0,y)}
 });
-$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')return closeSheet();const y=e.target.closest('[data-yk]');if(y){const t=$('#yk');if(t){t.value=y.dataset.yk;t.focus()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 render();connect();
 // ---------------- chạy trong Telegram ----------------
